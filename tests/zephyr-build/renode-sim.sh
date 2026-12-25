@@ -17,7 +17,7 @@ mach create "stm32f4_disco"
 machine LoadPlatformDescription @platforms/boards/stm32f4_discovery-kit.repl
 sysbus.usart2 CreateFileBackend @$uart true
 sysbus LoadELF @$elf
-emulation RunFor "00:00:0${sim_seconds}"
+emulation RunFor "$(printf '00:00:%02d' "$sim_seconds")"
 quit
 RESC
 
