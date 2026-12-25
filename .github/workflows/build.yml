@@ -33,6 +33,12 @@ jobs:
       - name: Smoke tests
         run: bash tests/run.sh
 
+      - name: Build Zephyr samples in the zephyr image
+        run: >
+          docker run --rm -v "$PWD/tests:/tests:ro"
+          ghcr.io/hosamsultan/embedded-dev-images/zephyr:latest
+          bash /tests/zephyr-build/build.sh
+
       - name: Log in to GHCR
         if: github.event_name != 'pull_request'
         uses: docker/login-action@v4

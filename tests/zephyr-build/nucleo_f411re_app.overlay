@@ -1,0 +1,10 @@
+/*
+ * Application side only: run from slot0 and use the ST-Link VCP (USART2) for SMP.
+ * Not applied to MCUboot, which must keep boot_partition as its code partition.
+ */
+/ {
+	chosen {
+		zephyr,code-partition = &slot0_partition;
+		zephyr,uart-mcumgr = &usart2;
+	};
+};
