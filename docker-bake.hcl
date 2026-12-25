@@ -28,6 +28,13 @@ function "tags" {
   )
 }
 
+# Changing this forces the base image apt layer to rebuild (set by the scheduled CI
+# rebuild); toolchain images rebuild automatically because they build on base.
+variable "CACHE_BUST" {
+  default = ""
+}
+
+# Keep in sync with the FROM line in images/base/Dockerfile (used for tags only).
 variable "UBUNTU_VERSION" {
   default = "24.04"
 }
@@ -40,12 +47,16 @@ variable "ZEPHYR_SDK_VERSION" {
   default = "1.0.1"
 }
 
+variable "ARM_GNU_VERSION" {
+  default = "15.2.rel1"
+}
+
 variable "ESP_IDF_VERSION" {
   default = "v6.1.1"
 }
 
 group "default" {
-  targets = ["base", "zephyr", "esp-idf"]
+  targets = ["base", "zephyr", "arm-gnu", "esp-idf"]
 }
 
 target "_common" {
@@ -59,7 +70,7 @@ target "_common" {
 target "base" {
   inherits   = ["_common"]
   context    = "images/base"
-  args       = { UBUNTU_VERSION = UBUNTU_VERSION }
+  args       = { CACHE_BUST = CACHE_BUST }
   labels     = { "org.opencontainers.image.description" = "Ubuntu ${UBUNTU_VERSION} with common embedded build tools" }
   tags       = tags("base", "ubuntu-${UBUNTU_VERSION}")
   cache-from = GHA_CACHE != "" ? ["type=gha,scope=base"] : []
@@ -75,6 +86,17 @@ target "zephyr" {
   tags       = tags("zephyr", "${ZEPHYR_VERSION}-sdk${ZEPHYR_SDK_VERSION}")
   cache-from = GHA_CACHE != "" ? ["type=gha,scope=zephyr"] : []
   cache-to   = GHA_CACHE != "" ? ["type=gha,scope=zephyr,mode=max"] : []
+}
+
+target "arm-gnu" {
+  inherits   = ["_common"]
+  context    = "images/arm-gnu"
+  contexts   = { base = "target:base" }
+  args       = { ARM_GNU_VERSION = ARM_GNU_VERSION }
+  labels     = { "org.opencontainers.image.description" = "Arm GNU Toolchain ${ARM_GNU_VERSION} (arm-none-eabi), OpenOCD and stlink tools for bare-metal Cortex-M" }
+  tags       = tags("arm-gnu", ARM_GNU_VERSION)
+  cache-from = GHA_CACHE != "" ? ["type=gha,scope=arm-gnu"] : []
+  cache-to   = GHA_CACHE != "" ? ["type=gha,scope=arm-gnu,mode=max"] : []
 }
 
 target "esp-idf" {

@@ -1,12 +1,18 @@
 # syntax=docker/dockerfile:1
 # Base image for embedded development: common build tools, Python venv, non-root user.
-ARG UBUNTU_VERSION=24.04
-FROM ubuntu:${UBUNTU_VERSION}
+# Tag and digest are literal so Dependabot can track and bump them. Keep the tag in
+# sync with UBUNTU_VERSION in docker-bake.hcl (used for image tags only).
+FROM ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
 
 ARG DEBIAN_FRONTEND=noninteractive
 ARG USERNAME=dev
+# Changing this value invalidates the apt layer below. The scheduled CI rebuild sets it
+# to the run id so a weekly rebuild always fetches fresh OS security updates.
+ARG CACHE_BUST=
 
-RUN apt-get update \
+RUN echo "cache-bust: ${CACHE_BUST}" >/dev/null \
+ && apt-get update \
+ && apt-get upgrade -y \
  && apt-get install -y --no-install-recommends \
         build-essential ca-certificates ccache cmake curl device-tree-compiler \
         file git gperf less locales make nano ninja-build openssh-client \
