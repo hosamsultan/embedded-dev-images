@@ -35,8 +35,11 @@ RUN git clone --depth 1 --branch "${ESP_IDF_VERSION}" --recursive --shallow-subm
  && "${IDF_PATH}/install.sh" "${ESP_IDF_TARGETS}" \
  # Size: drop download archives, docs and caches. The shallow .git is kept: idf.py
  # and the build use it for the version string (no "git unavailable" warnings).
+ # The removed docs are marked skip-worktree so the version stays "vX.Y.Z", not "-dirty".
  && rm -rf "${IDF_TOOLS_PATH}/dist" "${IDF_TOOLS_PATH}/.cache" ~/.cache \
- && rm -rf "${IDF_PATH}/docs"
+ && git -C "${IDF_PATH}" ls-files -z docs | xargs -0 git -C "${IDF_PATH}" update-index --skip-worktree \
+ && rm -rf "${IDF_PATH}/docs" \
+ && test -z "$(git -C "${IDF_PATH}" status --porcelain --untracked-files=no)"
 
 COPY --chmod=0755 entrypoint.sh /usr/local/bin/idf-entrypoint.sh
 

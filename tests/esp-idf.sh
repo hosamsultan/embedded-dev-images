@@ -2,7 +2,10 @@
 # Smoke test for the esp-idf image: tools, then a real hello_world build for esp32.
 set -euo pipefail
 
-idf.py --version
+idf_version=$(idf.py --version)
+echo "$idf_version"
+# A modified checkout would stamp "-dirty" into every firmware version string.
+case "$idf_version" in *dirty*) echo "ESP-IDF checkout is dirty"; exit 1 ;; esac
 xtensa-esp32-elf-gcc --version | head -1
 cmake --version | head -1
 ninja --version
