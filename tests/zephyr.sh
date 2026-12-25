@@ -15,6 +15,7 @@ printf 'int main(void){return 0;}\nvoid _exit(int s){(void)s;for(;;){}}\n' > "$t
 file "$tmp/t.elf" | grep -q "ARM" || { echo "unexpected output: $(file "$tmp/t.elf")"; exit 1; }
 
 west --version
+esptool version | sed -n 1p
 python3 -c "import elftools, yaml, pykwalify; print('zephyr python deps OK')"
 ls "$sdk"/hosttools >/dev/null
 

@@ -27,7 +27,9 @@ RUN base_url="https://github.com/zephyrproject-rtos/sdk-ng/releases/download/v${
  && arm="toolchain_gnu_linux-x86_64_arm-zephyr-eabi.tar.xz" \
  && esp32="toolchain_gnu_linux-x86_64_xtensa-espressif_esp32_zephyr-elf.tar.xz" \
  && cd /tmp \
- && wget -q "${base_url}/${minimal}" "${base_url}/${arm}" "${base_url}/${esp32}" \
+ && for f in "${minimal}" "${arm}" "${esp32}"; do \
+        curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o "${f}" "${base_url}/${f}"; \
+    done \
  && printf '%s  %s\n' \
         "${SDK_MINIMAL_SHA256}" "${minimal}" \
         "${SDK_ARM_SHA256}" "${arm}" \
@@ -40,13 +42,14 @@ RUN base_url="https://github.com/zephyrproject-rtos/sdk-ng/releases/download/v${
  && cd "${ZEPHYR_SDK_INSTALL_DIR}" && ./setup.sh -h \
  && rm -f hosttools/zephyr-sdk-*-hosttools-standalone-*.sh
 
-# west + Python requirements of the pinned Zephyr release. Installed as "dev", who
+# west + Python requirements of the pinned Zephyr release, plus esptool (needed
+# by ESP32 builds, not listed in Zephyr's requirements files). Installed as "dev", who
 # owns the venv, so no extra chown layer duplicates it.
 USER dev
 RUN req_url="https://raw.githubusercontent.com/zephyrproject-rtos/zephyr/v${ZEPHYR_VERSION}/scripts" \
  && mkdir -p /tmp/req && cd /tmp/req \
  && for f in requirements-base.txt requirements-build-test.txt requirements-run-test.txt; do \
-        wget -q "${req_url}/${f}"; \
+        curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o "${f}" "${req_url}/${f}"; \
     done \
- && pip install --no-cache-dir west -r requirements-base.txt -r requirements-build-test.txt -r requirements-run-test.txt \
+ && pip install --no-cache-dir west "esptool>=5.0.2" -r requirements-base.txt -r requirements-build-test.txt -r requirements-run-test.txt \
  && rm -rf /tmp/req
