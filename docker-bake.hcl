@@ -40,8 +40,12 @@ variable "ZEPHYR_SDK_VERSION" {
   default = "1.0.1"
 }
 
+variable "ESP_IDF_VERSION" {
+  default = "v6.1.1"
+}
+
 group "default" {
-  targets = ["base", "zephyr"]
+  targets = ["base", "zephyr", "esp-idf"]
 }
 
 target "_common" {
@@ -71,4 +75,15 @@ target "zephyr" {
   tags       = tags("zephyr", "${ZEPHYR_VERSION}-sdk${ZEPHYR_SDK_VERSION}")
   cache-from = GHA_CACHE != "" ? ["type=gha,scope=zephyr"] : []
   cache-to   = GHA_CACHE != "" ? ["type=gha,scope=zephyr,mode=max"] : []
+}
+
+target "esp-idf" {
+  inherits   = ["_common"]
+  context    = "images/esp-idf"
+  contexts   = { base = "target:base" }
+  args       = { ESP_IDF_VERSION = ESP_IDF_VERSION }
+  labels     = { "org.opencontainers.image.description" = "ESP-IDF ${ESP_IDF_VERSION} development: idf.py and toolchains for ESP32" }
+  tags       = tags("esp-idf", ESP_IDF_VERSION)
+  cache-from = GHA_CACHE != "" ? ["type=gha,scope=esp-idf"] : []
+  cache-to   = GHA_CACHE != "" ? ["type=gha,scope=esp-idf,mode=max"] : []
 }

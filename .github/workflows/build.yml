@@ -21,6 +21,12 @@ jobs:
       GHA_CACHE: "1"
       GIT_SHA: ${{ github.sha }}
     steps:
+      # The toolchain images add up to ~15 GB: free the runner's preinstalled SDKs first.
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost
+          df -h /
+
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
 
