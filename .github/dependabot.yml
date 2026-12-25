@@ -21,12 +21,7 @@ updates:
       docker:
         patterns: ["*"]
 
-  # Toolchain images build FROM the "base" bake context; list them here if one ever
-  # pulls an upstream image directly.
-  - package-ecosystem: docker
-    directory: /images/zephyr
-    schedule:
-      interval: weekly
-    groups:
-      docker:
-        patterns: ["*"]
+
+  # Toolchain images (zephyr, arm-gnu, esp-idf) build FROM the "base" bake context,
+  # not an upstream image, so Dependabot has nothing to track there. Add an entry
+  # only if one of them ever pulls an upstream image directly.
