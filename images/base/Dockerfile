@@ -29,8 +29,12 @@ RUN usermod -l "${USERNAME}" -d "/home/${USERNAME}" -m ubuntu \
  && groupmod -n "${USERNAME}" ubuntu \
  && echo "${USERNAME} ALL=(ALL) NOPASSWD:ALL" > "/etc/sudoers.d/${USERNAME}" \
  && chmod 0440 "/etc/sudoers.d/${USERNAME}" \
- && chown -R "${USERNAME}:${USERNAME}" "${VIRTUAL_ENV}"
+ && chown -R "${USERNAME}:${USERNAME}" "${VIRTUAL_ENV}" \
+ && mkdir -p /workdir \
+ && chown "${USERNAME}:${USERNAME}" /workdir
 
+# /workdir belongs to dev, so a named volume mounted there (dev containers) starts
+# out writable for the non-root user.
 USER ${USERNAME}
 WORKDIR /workdir
 CMD ["/bin/bash"]
