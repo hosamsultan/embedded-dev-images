@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Build real Zephyr firmware inside the zephyr image, as a project would:
 #   - hello_world for NUCLEO-F411RE (STM32F411, Cortex-M4)
+#   - hello_world for STM32F4 Discovery, run headless in Renode (renode-sim.sh)
 #   - hello_world for ESP32 (Xtensa)
 #   - MCUboot + smp_svr with sysbuild for NUCLEO-F411RE, swap-using-scratch,
 #     ECDSA P-256, custom flash layout
@@ -19,6 +20,10 @@ west update --narrow -o=--depth=1
 
 echo "::group::hello_world nucleo_f411re"
 west build -p -b nucleo_f411re -d build/f411-hello zephyr/samples/hello_world
+echo "::endgroup::"
+
+echo "::group::hello_world stm32f4_disco (for Renode)"
+west build -p -b stm32f4_disco -d build/f4disco-hello zephyr/samples/hello_world
 echo "::endgroup::"
 
 echo "::group::hello_world esp32"
@@ -44,5 +49,8 @@ grep -qx 'CONFIG_BOOT_SWAP_USING_SCRATCH=y' build/f411-smp/mcuboot/zephyr/.confi
 grep -qx 'CONFIG_BOOT_SIGNATURE_TYPE_ECDSA_P256=y' build/f411-smp/mcuboot/zephyr/.config
 # Signed with MCUboot's public development key: fine for CI, never for a product.
 imgtool verify -k bootloader/mcuboot/root-ec-p256.pem build/f411-smp/smp_svr/zephyr/zephyr.signed.bin
+
+# Run the STM32F4 Discovery image headless in Renode and check the UART output.
+bash "$here/renode-sim.sh" build/f4disco-hello/zephyr/zephyr.elf "Hello World! stm32f4_disco"
 
 echo "zephyr samples: OK"
