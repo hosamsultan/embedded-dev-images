@@ -1,0 +1,42 @@
+// Dev container for a Zephyr application repository (west "T2" layout: the app repo
+// is the west manifest repository). Copy to <your-app>/.devcontainer/devcontainer.json.
+//
+// Layout inside the container:
+//   /workdir                 named volume: west workspace (zephyr, modules, build cache)
+//   /workdir/<app-repo>      your repository, bind-mounted from the host
+//
+// Zephyr and its modules (2+ GB) live in a Docker volume instead of the host
+// filesystem: much faster on Windows/macOS, and they survive container rebuilds.
+{
+  "name": "Zephyr",
+  "image": "ghcr.io/hosamsultan/embedded-dev-images/zephyr:4.5.1-sdk1.0.1",
+  "remoteUser": "dev",
+  "updateRemoteUserUID": true,
+
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workdir/${localWorkspaceFolderBasename},type=bind",
+  "workspaceFolder": "/workdir/${localWorkspaceFolderBasename}",
+  "mounts": [
+    "source=zephyr-ws-${localWorkspaceFolderBasename},target=/workdir,type=volume",
+    "source=zephyr-ccache,target=/home/dev/.cache,type=volume"
+  ],
+
+  // First start: create the west workspace from the app's west.yml and fetch modules.
+  "postCreateCommand": "[ -d /workdir/.west ] || west init -l /workdir/${localWorkspaceFolderBasename}; west update --narrow -o=--depth=1",
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-vscode.cpptools",
+        "ms-vscode.cmake-tools",
+        "nordic-semiconductor.nrf-devicetree",
+        "nordic-semiconductor.nrf-kconfig",
+        "marus25.cortex-debug",
+        "ms-python.python"
+      ],
+      "settings": {
+        "cmake.configureOnOpen": false,
+        "C_Cpp.default.compileCommands": "${workspaceFolder}/build/compile_commands.json"
+      }
+    }
+  }
+}

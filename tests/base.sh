@@ -14,6 +14,7 @@ dtc --version
 [ "$(id -un)" = "dev" ] && [ "$(id -u)" = "1000" ] || { echo "expected user dev (1000), got $(id -un) ($(id -u))"; exit 1; }
 [ "$(command -v python3)" = "/opt/venv/bin/python3" ] || { echo "python3 is not the venv one"; exit 1; }
 pip install --quiet --dry-run west >/dev/null   # venv is usable by the dev user
+[ -w /workdir ] || { echo "/workdir not writable by dev"; exit 1; }
 sudo -n true                                    # passwordless sudo
 
 echo "base: OK"
