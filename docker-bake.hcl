@@ -40,8 +40,12 @@ variable "ZEPHYR_SDK_VERSION" {
   default = "1.0.1"
 }
 
+variable "ARM_GNU_VERSION" {
+  default = "15.2.rel1"
+}
+
 group "default" {
-  targets = ["base", "zephyr"]
+  targets = ["base", "zephyr", "arm-gnu"]
 }
 
 target "_common" {
@@ -71,4 +75,15 @@ target "zephyr" {
   tags       = tags("zephyr", "${ZEPHYR_VERSION}-sdk${ZEPHYR_SDK_VERSION}")
   cache-from = GHA_CACHE != "" ? ["type=gha,scope=zephyr"] : []
   cache-to   = GHA_CACHE != "" ? ["type=gha,scope=zephyr,mode=max"] : []
+}
+
+target "arm-gnu" {
+  inherits   = ["_common"]
+  context    = "images/arm-gnu"
+  contexts   = { base = "target:base" }
+  args       = { ARM_GNU_VERSION = ARM_GNU_VERSION }
+  labels     = { "org.opencontainers.image.description" = "Arm GNU Toolchain ${ARM_GNU_VERSION} (arm-none-eabi), OpenOCD and stlink tools for bare-metal Cortex-M" }
+  tags       = tags("arm-gnu", ARM_GNU_VERSION)
+  cache-from = GHA_CACHE != "" ? ["type=gha,scope=arm-gnu"] : []
+  cache-to   = GHA_CACHE != "" ? ["type=gha,scope=arm-gnu,mode=max"] : []
 }
