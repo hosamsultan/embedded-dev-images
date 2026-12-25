@@ -1,0 +1,32 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # Base OS image (digest-pinned FROM). Keep the Ubuntu release itself manual: a new
+  # release means a new image tag, so only digest/patch refreshes are proposed.
+  - package-ecosystem: docker
+    directory: /images/base
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: ubuntu
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+    groups:
+      docker:
+        patterns: ["*"]
+
+  # Toolchain images build FROM the "base" bake context; list them here if one ever
+  # pulls an upstream image directly.
+  - package-ecosystem: docker
+    directory: /images/zephyr
+    schedule:
+      interval: weekly
+    groups:
+      docker:
+        patterns: ["*"]
