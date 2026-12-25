@@ -53,3 +53,7 @@ RUN req_url="https://raw.githubusercontent.com/zephyrproject-rtos/zephyr/v${ZEPH
     done \
  && pip install --no-cache-dir west "esptool>=5.0.2" -r requirements-base.txt -r requirements-build-test.txt -r requirements-run-test.txt \
  && rm -rf /tmp/req
+
+# Secure boot / FOTA tools: MCUboot imgtool (sign, verify, keygen) and smpmgr
+# (SMP client for mcumgr image management over serial, BLE or UDP).
+RUN pip install --no-cache-dir imgtool smpmgr
