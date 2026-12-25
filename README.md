@@ -11,7 +11,7 @@ Reproducible Docker images with embedded toolchains, for local development (VS C
 | `base` | Ubuntu LTS, CMake, Ninja, Python, Git, non-root user |
 | `zephyr` | west, Zephyr SDK (ARM + ESP32 toolchains), imgtool, mcumgr, Renode |
 | `arm-gnu` | Arm GNU Toolchain 15.2.Rel1 (arm-none-eabi), OpenOCD, stlink tools (bare-metal / HAL projects) |
-| `esp-idf` | ESP-IDF |
+| `esp-idf` | ESP-IDF v6.1.1 with `idf.py` and toolchain for ESP32 (no manual `export.sh`) |
 
 Images are layered (`base` → toolchain images), pinned by version tag and published to GitHub Container Registry.
 

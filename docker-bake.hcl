@@ -51,8 +51,12 @@ variable "ARM_GNU_VERSION" {
   default = "15.2.rel1"
 }
 
+variable "ESP_IDF_VERSION" {
+  default = "v6.1.1"
+}
+
 group "default" {
-  targets = ["base", "zephyr", "arm-gnu"]
+  targets = ["base", "zephyr", "arm-gnu", "esp-idf"]
 }
 
 target "_common" {
@@ -93,4 +97,15 @@ target "arm-gnu" {
   tags       = tags("arm-gnu", ARM_GNU_VERSION)
   cache-from = GHA_CACHE != "" ? ["type=gha,scope=arm-gnu"] : []
   cache-to   = GHA_CACHE != "" ? ["type=gha,scope=arm-gnu,mode=max"] : []
+}
+
+target "esp-idf" {
+  inherits   = ["_common"]
+  context    = "images/esp-idf"
+  contexts   = { base = "target:base" }
+  args       = { ESP_IDF_VERSION = ESP_IDF_VERSION }
+  labels     = { "org.opencontainers.image.description" = "ESP-IDF ${ESP_IDF_VERSION} development: idf.py and toolchains for ESP32" }
+  tags       = tags("esp-idf", ESP_IDF_VERSION)
+  cache-from = GHA_CACHE != "" ? ["type=gha,scope=esp-idf"] : []
+  cache-to   = GHA_CACHE != "" ? ["type=gha,scope=esp-idf,mode=max"] : []
 }
