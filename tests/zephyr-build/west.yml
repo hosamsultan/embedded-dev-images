@@ -1,0 +1,19 @@
+# Minimal Zephyr workspace used by CI to prove the zephyr image builds real firmware.
+manifest:
+  remotes:
+    - name: zephyrproject-rtos
+      url-base: https://github.com/zephyrproject-rtos
+  projects:
+    - name: zephyr
+      remote: zephyrproject-rtos
+      revision: v4.5.1
+      import:
+        name-allowlist:
+          - cmsis
+          - cmsis_6
+          - hal_stm32
+          - hal_espressif
+          - mcuboot
+          - mbedtls
+          - tinycrypt
+          - zcbor

@@ -32,8 +32,16 @@ variable "UBUNTU_VERSION" {
   default = "24.04"
 }
 
+variable "ZEPHYR_VERSION" {
+  default = "4.5.1"
+}
+
+variable "ZEPHYR_SDK_VERSION" {
+  default = "1.0.1"
+}
+
 group "default" {
-  targets = ["base"]
+  targets = ["base", "zephyr"]
 }
 
 target "_common" {
@@ -52,4 +60,15 @@ target "base" {
   tags       = tags("base", "ubuntu-${UBUNTU_VERSION}")
   cache-from = GHA_CACHE != "" ? ["type=gha,scope=base"] : []
   cache-to   = GHA_CACHE != "" ? ["type=gha,scope=base,mode=max"] : []
+}
+
+target "zephyr" {
+  inherits   = ["_common"]
+  context    = "images/zephyr"
+  contexts   = { base = "target:base" }
+  args       = { ZEPHYR_VERSION = ZEPHYR_VERSION, ZEPHYR_SDK_VERSION = ZEPHYR_SDK_VERSION }
+  labels     = { "org.opencontainers.image.description" = "Zephyr ${ZEPHYR_VERSION} development: west, Zephyr SDK ${ZEPHYR_SDK_VERSION} (ARM, ESP32)" }
+  tags       = tags("zephyr", "${ZEPHYR_VERSION}-sdk${ZEPHYR_SDK_VERSION}")
+  cache-from = GHA_CACHE != "" ? ["type=gha,scope=zephyr"] : []
+  cache-to   = GHA_CACHE != "" ? ["type=gha,scope=zephyr,mode=max"] : []
 }
