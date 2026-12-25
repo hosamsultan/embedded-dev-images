@@ -28,6 +28,13 @@ function "tags" {
   )
 }
 
+# Changing this forces the base image apt layer to rebuild (set by the scheduled CI
+# rebuild); toolchain images rebuild automatically because they build on base.
+variable "CACHE_BUST" {
+  default = ""
+}
+
+# Keep in sync with the FROM line in images/base/Dockerfile (used for tags only).
 variable "UBUNTU_VERSION" {
   default = "24.04"
 }
@@ -55,7 +62,7 @@ target "_common" {
 target "base" {
   inherits   = ["_common"]
   context    = "images/base"
-  args       = { UBUNTU_VERSION = UBUNTU_VERSION }
+  args       = { CACHE_BUST = CACHE_BUST }
   labels     = { "org.opencontainers.image.description" = "Ubuntu ${UBUNTU_VERSION} with common embedded build tools" }
   tags       = tags("base", "ubuntu-${UBUNTU_VERSION}")
   cache-from = GHA_CACHE != "" ? ["type=gha,scope=base"] : []
