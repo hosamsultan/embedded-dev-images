@@ -10,6 +10,11 @@ ARG ZEPHYR_SDK_VERSION=1.0.1
 ARG SDK_MINIMAL_SHA256=ca9bc0ff66fafca1dac9d592a36d953cf16d096a9d09b1c0357f021cf9f6a7eb
 ARG SDK_ARM_SHA256=21b85981cb5a1818d9bc53d82af80f208946ec038b982ff1907287572ed3a634
 ARG SDK_ESP32_SHA256=39f6bc4cd6d542b41a5189fb71869eea19bd54e73733d16f58d6615f3f7d66ae
+# Renode (portable Linux build, bundles its own runtime): simulated firmware tests.
+ARG RENODE_VERSION=1.17.1
+# SHA-256 of renode-<version>.linux-portable.tar.gz, as published by GitHub on the
+# release asset (github.com/renode/renode/releases). Update together with RENODE_VERSION.
+ARG RENODE_SHA256=ac94177678f0ad8f76f0a95bb1b8ad666b448d9a71545b1a06c80b3a847f8d9c
 
 USER root
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
@@ -41,6 +46,16 @@ RUN base_url="https://github.com/zephyrproject-rtos/sdk-ng/releases/download/v${
  && rm -f /tmp/*.tar.xz \
  && cd "${ZEPHYR_SDK_INSTALL_DIR}" && ./setup.sh -h \
  && rm -f hosttools/zephyr-sdk-*-hosttools-standalone-*.sh
+
+# Renode: unpack to /opt/renode and put it on PATH; the archive is deleted in the same layer.
+RUN f="renode-${RENODE_VERSION}.linux-portable.tar.gz" \
+ && curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o "/tmp/${f}" \
+        "https://github.com/renode/renode/releases/download/v${RENODE_VERSION}/${f}" \
+ && echo "${RENODE_SHA256}  /tmp/${f}" | sha256sum -c - \
+ && mkdir -p /opt/renode \
+ && tar -xzf "/tmp/${f}" -C /opt/renode --strip-components=1 \
+ && rm -f "/tmp/${f}" \
+ && ln -s /opt/renode/renode /usr/local/bin/renode
 
 # west + Python requirements of the pinned Zephyr release, plus esptool (needed
 # by ESP32 builds, not listed in Zephyr's requirements files). Installed as "dev", who
