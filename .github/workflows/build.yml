@@ -1,0 +1,21 @@
+name: build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  base:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - name: Build base image
+        run: docker buildx build --load -t embedded-dev-images/base:test images/base
+      - name: Smoke test
+        run: docker run --rm -v "$PWD/tests:/tests:ro" embedded-dev-images/base:test bash /tests/base.sh
