@@ -46,6 +46,12 @@ docker buildx bake --load    # build all images
 bash tests/run.sh            # run the smoke tests
 ```
 
+## Upkeep
+
+- **Weekly rebuild:** the `build` workflow also runs every Monday (03:17 UTC). That run busts the apt layer cache (`CACHE_BUST`) and re-pulls the base, so all images are rebuilt with current OS security updates and re-pushed under the same version tags.
+- **Vulnerability scanning:** after every push to `main` and every weekly rebuild, the `security` workflow scans each pushed image (all bake targets, discovered automatically) with Trivy and uploads the results to the repository Security tab (one category per image). Only fixable findings are reported. Findings never block a build; the scan job turns red only for a CRITICAL vulnerability that already has a fix.
+- **Dependency updates:** Dependabot opens one grouped weekly PR each for GitHub Actions and for the Docker base image. The Ubuntu `FROM` is pinned by digest; Dependabot refreshes the digest, while a new Ubuntu release is a manual change.
+
 ## License
 
 Apache-2.0

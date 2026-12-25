@@ -1,0 +1,95 @@
+name: security
+
+# Scans the images that the "build" workflow pushed to GHCR (on push to main and on the
+# weekly rebuild) with Trivy and reports to the Security tab. Runs after "build" so the
+# images are not built twice. Targets come from `docker buildx bake --print`, so new
+# images are scanned automatically.
+#
+# Policy: findings are reported (SARIF, unfixed CVEs ignored) and never block a build.
+# The scan job fails only for CRITICAL vulnerabilities that already have a fix.
+
+on:
+  workflow_run:
+    workflows: [build]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.workflow_run.head_sha || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  targets:
+    # Only after a successful, non-PR build (PR builds push nothing).
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event != 'pull_request')
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.list.outputs.matrix }}
+      sha: ${{ steps.list.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: docker/setup-buildx-action@v4
+      - name: List bake targets
+        id: list
+        run: |
+          sha="$(git rev-parse HEAD)"
+          matrix="$(docker buildx bake --print 2>/dev/null \
+            | jq -c '{target: (.group.default.targets // (.target | keys))}')"
+          echo "matrix=${matrix}" >> "$GITHUB_OUTPUT"
+          echo "sha=${sha:0:7}" >> "$GITHUB_OUTPUT"
+          echo "${matrix}"
+
+  scan:
+    needs: targets
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read          # GHCR packages are private until published
+      security-events: write  # upload SARIF to the Security tab
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.targets.outputs.matrix) }}
+    env:
+      IMAGE: ghcr.io/hosamsultan/embedded-dev-images/${{ matrix.target }}:sha-${{ needs.targets.outputs.sha }}
+    steps:
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Pinned to a commit: this action runs with a token that can write security events.
+      - name: Trivy scan (SARIF report)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE }}
+          format: sarif
+          output: trivy-${{ matrix.target }}.sarif
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH,MEDIUM
+          limit-severities-for-sarif: true
+          exit-code: "0"
+
+      - name: Upload SARIF
+        if: always() && hashFiles(format('trivy-{0}.sarif', matrix.target)) != ''
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy-${{ matrix.target }}.sarif
+          category: trivy-${{ matrix.target }}
+
+      - name: Gate on fixable CRITICAL vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE }}
+          format: table
+          ignore-unfixed: true
+          severity: CRITICAL
+          exit-code: "1"
