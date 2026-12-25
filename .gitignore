@@ -1,0 +1,8 @@
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local build output
+*.tar
