@@ -19,6 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GHA_CACHE: "1"
+      GIT_SHA: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
