@@ -8,7 +8,7 @@ Reproducible Docker images with embedded toolchains, for local development (VS C
 
 | Image | Contents |
 |---|---|
-| `base` | Ubuntu LTS, CMake, Ninja, Python, Git, non-root user |
+| `base` | Ubuntu LTS, CMake, Ninja, Python, Git, cppcheck, non-root user |
 | `zephyr` | west, Zephyr SDK (ARM + ESP32 toolchains), imgtool, mcumgr, Renode |
 | `arm-gnu` | Arm GNU Toolchain 15.2.Rel1 (arm-none-eabi), OpenOCD, stlink tools (bare-metal / HAL projects) |
 | `esp-idf` | ESP-IDF v6.1.1 with `idf.py` and toolchain for ESP32 (no manual `export.sh`) |
@@ -38,6 +38,10 @@ jobs:
 ```bash
 docker run --rm -it -v "$PWD:/workdir" ghcr.io/hosamsultan/embedded-dev-images/base:ubuntu-24.04
 ```
+
+## Static analysis (MISRA C:2012)
+
+All images include cppcheck and its MISRA C:2012 addon. See [docs/static-analysis.md](docs/static-analysis.md) to run it on a Zephyr application.
 
 ## Building locally
 
