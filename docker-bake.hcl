@@ -71,7 +71,7 @@ target "base" {
   inherits   = ["_common"]
   context    = "images/base"
   args       = { CACHE_BUST = CACHE_BUST }
-  labels     = { "org.opencontainers.image.description" = "Ubuntu ${UBUNTU_VERSION} with common embedded build tools" }
+  labels     = { "org.opencontainers.image.description" = "Ubuntu ${UBUNTU_VERSION} with common embedded build tools and cppcheck (MISRA C:2012 addon)" }
   tags       = tags("base", "ubuntu-${UBUNTU_VERSION}")
   cache-from = GHA_CACHE != "" ? ["type=gha,scope=base"] : []
   cache-to   = GHA_CACHE != "" ? ["type=gha,scope=base,mode=max"] : []
