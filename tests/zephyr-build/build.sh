@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Build real Zephyr firmware inside the zephyr image, as a project would:
 #   - hello_world for NUCLEO-F411RE (STM32F411, Cortex-M4)
+#   - MISRA C:2012 check of that build (cppcheck), report only
 #   - hello_world for STM32F4 Discovery, run headless in Renode (renode-sim.sh)
 #   - hello_world for ESP32 (Xtensa)
 #   - MCUboot + smp_svr with sysbuild for NUCLEO-F411RE, swap-using-scratch,
@@ -20,6 +21,50 @@ west update --narrow -o=--depth=1
 
 echo "::group::hello_world nucleo_f411re"
 west build -p -b nucleo_f411re -d build/f411-hello zephyr/samples/hello_world
+echo "::endgroup::"
+
+# The steps of docs/static-analysis.md. Findings are only printed (upstream sample
+# code); a command that fails or cannot parse the sources does fail the test.
+echo "::group::MISRA check hello_world nucleo_f411re"
+b=build/f411-hello
+read -ra cc <<<"$(python3 -c 'import json, sys
+db = json.load(open(sys.argv[1]))
+cmd = next(e["command"] for e in db if e["file"].endswith(".c")).split()
+print(cmd[0], *[a for a in cmd[1:] if a.startswith(("-m", "-std=", "-specs=", "--sysroot="))])
+' "$b/compile_commands.json")"
+printf '#include <stdint.h>\n#include <limits.h>\n' | "${cc[@]}" -dM -E -xc - >"$b/cppcheck-compiler.h"
+echo '#define __asm__(...)' >>"$b/cppcheck-compiler.h"
+# Everything below "error" severity is hidden in Zephyr, module and generated code. Parse
+# errors (syntaxError, preprocessorErrorDirective) stay visible on purpose: they stop the
+# analysis of the whole source file.
+cppcheck --errorlist | python3 -c 'import sys, xml.etree.ElementTree as ET
+ids = {e.get("id") for e in ET.parse(sys.stdin).iter("error") if e.get("severity") != "error"}
+dirs = ["zephyr/" + d for d in ("include", "arch", "soc", "lib", "drivers", "subsys", "modules")]
+for i in sorted(ids) + ["misra-*"]:
+    for d in dirs + ["modules", "build"]:
+        print(f"{i}:{d}/*")
+' >"$b/third-party-suppressions.txt"
+mkdir -p "$b/cppcheck"
+cppcheck \
+    --project="$b/compile_commands.json" \
+    --file-filter='*/samples/hello_world/src/*' \
+    --cppcheck-build-dir="$b/cppcheck" \
+    --platform=arm32-wchar_t4 \
+    --include="$b/cppcheck-compiler.h" \
+    --include="$b/zephyr/include/generated/zephyr/autoconf.h" \
+    --addon=misra --enable=style \
+    --inline-suppr \
+    --suppressions-list="$b/third-party-suppressions.txt" \
+    --suppress=missingIncludeSystem \
+    --template='{file}:{line}: {severity}: {id}: {message}' --template-location='' \
+    2>&1 | tee "$b/cppcheck.log"
+if grep -E ': (syntaxError|preprocessorErrorDirective|internalError|unknownMacro):' "$b/cppcheck.log"; then
+    echo "cppcheck could not analyse the sources"
+    exit 1
+fi
+# hello_world calls printf(): no MISRA finding at all means the addon did not run.
+grep -q 'src/main.c:.*: misra-c2012-' "$b/cppcheck.log"
+echo "findings: $(grep -cE ': (style|warning|error|performance|portability): ' "$b/cppcheck.log")"
 echo "::endgroup::"
 
 echo "::group::hello_world stm32f4_disco (for Renode)"
